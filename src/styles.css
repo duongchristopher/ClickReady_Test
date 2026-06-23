@@ -1,0 +1,313 @@
+:root {
+  --plot-bg: #fce0e3; /* soft pink plot background (while hovering the chart) */
+  --page-bg: #d7e9fb; /* light blue page background (while hovering the chart) */
+  /* Idle backgrounds shown while the mouse is OUTSIDE the plot — a desaturated
+     version of the theme. GUESSED — tune these two to match the gif. */
+  --plot-bg-idle: #f4e3e4;
+  --page-bg-idle: #e5f0fc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  /* Idle by default (mouse outside the card); restored to --page-bg while the
+     card is hovered (body:has(.chart-card:hover), see below). */
+  background: var(--page-bg-idle);
+  transition: background-color 0.35s ease;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica,
+    Arial, sans-serif;
+  color: #2b2b2b;
+}
+
+/* While ANY part of the card is hovered — chart, rail labels or the edit
+   button — restore the theme backgrounds. Driven purely by CSS off
+   .chart-card:hover (was a JS-toggled body class limited to the framed plot),
+   so the whole card is the hover zone. */
+body:has(.chart-card:hover) {
+  background: var(--page-bg);
+}
+
+.chart-card:hover {
+  background: var(--plot-bg);
+}
+
+.page {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+}
+
+/* One pink card holding the rail (left) AND the plot (right). */
+.chart-card {
+  position: relative;
+  /* Width tracks the chart height to preserve the chart's ~1.717 aspect ratio:
+     plot = height(270) * 1.717 = ~464, + rail(48) + gap(40) + right padding(80)
+     = 632. The 80px right padding is the zone that holds the edit button
+     OUTSIDE (to the right of) the chart frame, like the target. (Left padding is
+     0 so the rail is flush left.) If the chart height changes, recompute:
+     270*1.717 + 168. */
+  width: 632px;
+  max-width: 100%;
+  /* Idle by default; restored to --plot-bg while hovering (see :hover rule). */
+  background: var(--plot-bg-idle);
+  transition: background-color 0.35s ease;
+  border-radius: 10px;
+  /* Left padding 0 (rail flush left); right padding 80 reserves space for the
+     edit button to sit to the right of the chart frame. Bottom 34 (was 14) adds
+     ~20px more space below the chart frame for the "—" row / bar bottoms. */
+  padding: 14px 80px 34px 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: stretch;
+  /* Space between the rail (left panel) and the chart frame's left border. */
+  gap: 40px;
+}
+
+/* Left "today values" rail — sits ON the pink background. */
+.rail {
+  display: flex;
+  flex-direction: column;
+  width: 48px;
+  flex: 0 0 auto;
+  padding: 2px 0;
+}
+
+.rail__tab {
+  display: flex;
+  align-items: center;
+  /* Right-align the label text (the target pushes it to the right edge), with a
+     little inset so it doesn't touch the edge. */
+  justify-content: flex-end;
+  padding-right: 8px;
+  /* Each tab grows to an equal share of the rail height with NO gap between
+     them, so the labels stack flush like the target (no padding between items).
+     flex:1 also fills the full height, so they still span top-to-bottom. */
+  flex: 1 1 0;
+  /* Target labels are square, not rounded. */
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.55);
+  color: #8b9097;
+  /* Label text size to match the target (bumped up from 13px). */
+  font-size: 15px;
+  /* A little heavier than normal, like the target (Tdy keeps its own 700). */
+  font-weight: 600;
+}
+
+/* Alternating (zebra) row backgrounds on the value tabs, like the target. The
+   head (Tdy) and dash (—) are excluded so they keep their own backgrounds; the
+   :not() also bumps specificity so these win over the base .rail__tab rule.
+   nth-child counts all 7 tabs, so 0% (child 2) is even/lighter, $0 (child 3) is
+   odd/darker, and so on. */
+.rail__tab:not(.rail__tab--head):not(.rail__tab--dash):nth-child(even) {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.rail__tab:not(.rail__tab--head):not(.rail__tab--dash):nth-child(odd) {
+  background: rgba(255, 255, 255, 0);
+}
+
+.rail__tab--head {
+  background: #ffffff;
+  color: #2b2b2b;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.rail__tab--dash {
+  background: rgba(255, 255, 255, 0);
+  color: #b6bac0;
+}
+
+/* Plot column (right side of the pink card). */
+.plot-col {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Thin gray rectangle framing the plot (reference look). The frame is drawn as
+   an overlay (::before) instead of a box border so its BOTTOM edge can sit at
+   the graph baseline (the first "0" row of the left rail) rather than the full
+   container bottom. .chart-plot itself keeps its full height, so the card/rail
+   layout — and the "0" label position — stay unchanged; only the visible frame
+   is shorter. */
+.chart-plot {
+  position: relative;
+  width: 100%;
+  background: transparent;
+}
+
+.chart-plot::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* Lift the frame's bottom edge to the BOTTOM edge of the left rail's lower
+     "0" tab. Rail and chart share the height (now 270px); the 7 flex:1 tabs are
+     (270-4)/7 = 38px each, so that tab edge is 2 + 6*38 = 230px from the top =
+     40px from the bottom. Recompute if the chart height changes:
+     bottom = H - 2 - 6*(H-4)/7. */
+  bottom: 40px;
+  border: 1px solid #c7cace;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Decorative edit button — sits in the card's right-side zone, OUTSIDE (to the
+   right of) the chart frame, mirroring the reference chrome. */
+.edit-btn {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  background: #f3f4f6;
+  border: 1px solid #e2e4e8;
+  border-radius: 9px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  color: #4b5563;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Wrap the pencil SVG so it aligns cleanly with the caret. */
+.edit-btn__icon {
+  display: inline-flex;
+}
+
+.edit-btn:hover {
+  background: #eceef1;
+}
+
+.edit-btn__caret {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* ------------------------------------------------------------------ */
+/* Hover halo markers (point annotations drawn on hover)               */
+/* ------------------------------------------------------------------ */
+
+/* Stroked circle (Cost edge) + diamond (ROI curve) drawn on hover by
+   drawHoverHalos. Each pops in with a scale animation. transform-box/origin
+   make the scale happen around the shape's own centre. */
+.cr-halo {
+  /* Don't capture the mouse: otherwise the halo sits on top of the data point
+     marker and steals hover from it, firing leave/enter repeatedly = flicker. */
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cr-halo-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes cr-halo-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* The scale-OUT on un-hover is played in clearHoverHalos by setting an inline
+   `animation` after a forced reflow (so it reliably re-triggers even though the
+   scale-in animation has already finished). transform-box/origin above apply,
+   so it scales around the shape's centre. */
+@keyframes cr-halo-pop-out {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+
+/* Conversions (series index 2) persistent rectangles fade when hidden/shown on
+   hover (driven by setConvMarkerVisibility): the large rect fades out as the
+   small white halo rect scales in, and fades back on un-hover. */
+.apexcharts-marker[index='2'] {
+  transition: opacity 160ms ease;
+}
+
+/* Smoothly animate the green ROI line's width change on hover (set via JS in
+   setRoiLineWidth). Only the ROI line ever changes width, so this is harmless
+   for the other lines. */
+.apexcharts-line {
+  transition: stroke-width 150ms ease;
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared tooltip card                                                 */
+/* ------------------------------------------------------------------ */
+
+/* Strip ApexCharts' default tooltip chrome so our card is the only frame. */
+.apexcharts-tooltip.apexcharts-theme-light {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.cr-tooltip {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  padding: 14px 18px 16px;
+  min-width: 232px;
+  color: #3a3a3a;
+  /* Gap between the cursor and the tooltip. followCursor drops the tooltip
+     right at the cursor (and ignores tooltip.offsetX/Y), so we lift it away
+     here. translateY negative = up; add translateX for a horizontal gap. */
+  transform: translate(-25px, -25px);
+}
+
+.cr-tooltip__date {
+  font-size: 15px;
+  color: #2b2b2b;
+  font-weight: 500;
+  margin-bottom: 0px;
+}
+
+.cr-tooltip__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.cr-tooltip__dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.cr-tooltip__label {
+  color: #444;
+  font-weight: 500;
+}
+
+.cr-tooltip__val {
+  font-weight: 700;
+  color: #161616;
+}
